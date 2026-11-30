@@ -1,0 +1,20 @@
+# Copy to .dev.vars (git-ignored) for `npm run dev`. Values here override wrangler.jsonc "vars".
+
+# 1 = return sign-in links in API responses and enable GET /api/dev/outbox. Never set in production.
+DEV_MODE=1
+
+# Comma-separated emails that become admins when they sign in (and are created by `npm run seed`).
+ADMIN_EMAILS=admin@example.com
+
+# mock (default: local checkout page, no money moves) or stripe (Stripe Connect, needs the keys below).
+PAYMENTS_MODE=mock
+
+# Public origin used in emails and redirects; defaults to the request origin.
+# APP_URL=http://localhost:8791
+
+# Stripe (test-mode keys only; only read when PAYMENTS_MODE=stripe).
+# STRIPE_SECRET_KEY=sk_test_...
+# STRIPE_WEBHOOK_SECRET=whsec_...
+
+# Extra Origins allowed to call /mcp from a browser, comma-separated.
+# MCP_ALLOWED_ORIGINS=https://example.org

@@ -1,0 +1,27 @@
+{
+  "name": "school-classes-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Back end for The School's class marketplace: one Cloudflare Worker + D1.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev --port 8791 --ip 127.0.0.1",
+    "migrate": "wrangler d1 migrations apply DB --local",
+    "seed": "node --no-warnings scripts/seed.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsc --noEmit && node --no-warnings --test --test-concurrency=1 \"test/*.test.ts\"",
+    "smoke": "node --no-warnings scripts/smoke.ts",
+    "rooms:sql": "node --no-warnings scripts/rooms-sql.ts"
+  },
+  "dependencies": {
+    "hono": "^4.13.23"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261127.1",
+    "typescript": "~5.9.3",
+    "wrangler": "4.169.1"
+  }
+}

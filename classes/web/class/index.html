@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class · The School</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <div id="main" class="grid"><div class="card"><p class="soft">Loading…</p></div></div>
+</div>
+<dialog id="book">
+  <form class="stack" id="book-form" style="gap:16px">
+    <span class="label">Book a seat</span>
+    <h3 id="book-what"></h3>
+    <p class="soft" id="book-when"></p>
+    <label class="field"><span>Your name</span><input name="name" required autocomplete="name"></label>
+    <label class="field"><span>Email</span><input name="email" type="email" required autocomplete="email"></label>
+    <label class="field"><span>Seats</span><select name="quantity"></select></label>
+    <p class="note" id="book-total"></p>
+    <div class="row"><button class="btn green" type="submit">Continue</button><button class="btn ghost" type="button" id="book-close">Not now</button></div>
+  </form>
+</dialog>
+<script type="module">
+import { $, api, esc, frame, money, sample, seats, avatar, kindLabel, onSubmit } from '/app.js';
+import { renderPlan, roomInfo } from '/plan.js';
+frame();
+const slug = location.pathname.split('/').filter(Boolean)[1] || new URLSearchParams(location.search).get('c');
+let cls, target;
+const dlg = $('#book');
+function openBook(t) {
+  target = t;
+  $('#book-what').textContent = cls.title;
+  $('#book-when').textContent = t.label;
+  const max = Math.max(1, Math.min(cls.booking.max_quantity, t.seats ?? cls.booking.max_quantity));
+  const sel = $('#book-form [name=quantity]');
+  sel.innerHTML = Array.from({ length: max }, (_, i) => `<option>${i + 1}</option>`).join('');
+  const total = () => { $('#book-total').textContent = t.price ? `Total ${money(t.price * sel.value)}. Your seat is held for ${cls.booking.hold_minutes} minutes while you pay.` : 'Free. Your seat is confirmed straight away.'; };
+  sel.onchange = total; total();
+  dlg.showModal();
+}
+$('#book-close').onclick = () => dlg.close();
+onSubmit($('#book-form'), async (v) => {
+  const body = { name: v.name, email: v.email, quantity: +v.quantity, ...(target.session ? { session_id: target.session } : { class_id: cls.id }) };
+  const b = await api('/bookings', { method: 'POST', body });
+  location.href = b.checkout_url || b.status_url;
+});
+
+api('/classes/' + encodeURIComponent(slug)).then(async (c) => {
+  cls = c;
+  document.title = `${c.title} · The School`;
+  const room = c.room ? await roomInfo(c.room.id) : null;
+  const perSession = c.booking.mode !== 'series';
+  const wholeSeries = c.booking.mode !== 'session' && c.kind === 'series';
+  $('#main').innerHTML = `
+  <section class="grid split">
+    <div class="grid" style="align-content:start">
+    <div class="card stack" style="gap:22px">
+      <div class="row between"><a class="chip" href="/classes/?program=${esc(c.program.slug)}">${esc(c.program.name)}</a>${sample(c)}</div>
+      <h1 style="font-size:clamp(38px,5vw,84px)">${esc(c.title)}</h1>
+      <p class="big">${esc(c.summary || '')}</p>
+      <div class="row"><span class="chip">${kindLabel[c.kind]}</span><span class="chip">${esc(c.level === 'all' ? 'All levels' : c.level)}</span>${(c.tags || []).map((t) => `<span class="chip">${esc(t)}</span>`).join('')}</div>
+      <div class="prose">${esc(c.description || '')}</div>
+      <a class="row" href="/teachers/${esc(c.instructor.slug)}/" style="text-decoration:none;border-top:1px solid var(--line);padding-top:18px;flex-wrap:nowrap;align-items:flex-start">
+        ${avatar(c.instructor)}<div><span class="label">Taught by</span><h3>${esc(c.instructor.display_name)}</h3><p class="soft" style="margin-top:6px">${esc(c.instructor.bio || '')}</p></div></a>
+    </div>
+    <div class="card where">
+      <div class="stack"><div class="stack"><div class="row between"><span class="label">Where</span><span class="label">${room ? esc(room.floorName) : ''}</span></div>
+      ${room ? `<h3>${esc(room.oldName)} <span class="soft" style="font-weight:500">· ${esc(room.newName)}</span></h3><p class="soft">${esc(room.purpose || '')}</p>` : '<h3>Room to be confirmed</h3>'}</div>
+      <p class="note">29 Nassau Ave, Brooklyn. ${room?.sqft ? room.sqft + ' sq ft. ' : ''}Up to ${c.capacity} people.</p></div>
+      <div id="plan"></div>
+    </div>
+    </div>
+    <div class="grid" style="grid-template-rows:auto 1fr">
+      <div class="card ink stack" style="gap:16px">
+        <div class="row between" style="align-items:end"><div><span class="label">Price</span><div style="font:800 54px var(--sans);letter-spacing:-.05em;line-height:1">${money(c.price_cents)}</div><span class="label">${esc(c.price_label)}</span></div>
+          ${wholeSeries ? `<button class="btn green" id="book-series" ${c.sold_out ? 'disabled' : ''}>${c.sold_out ? 'Full' : `Book the series${c.series_price_cents ? ' · ' + money(c.series_price_cents) : ''}`}</button>` : ''}</div>
+        <div id="sessions"></div>
+        <a class="mono" style="color:inherit;opacity:.7" href="/api/calendar.ics">Add the calendar feed</a>
+      </div>
+      <div class="photo fill" style="background-image:url(/img/${room?.floor === '1' ? 'auditorium-day' : room?.floor === 'LL' ? 'studio' : 'hallway'}.jpg)"><span class="cap">29 Nassau Ave</span></div>
+    </div>
+  </section>`;
+  $('#sessions').innerHTML = c.sessions.map((s) => `<div class="row between" style="border-top:1px solid oklch(1 0 0 / .14);padding:12px 0">
+      <div><b>${esc(s.local)}</b><div class="label">${esc(s.room?.name || '')}</div></div>
+      <div class="row">${seats(s.seats_left)}${perSession ? `<button class="btn green small" data-s="${s.id}" data-l="${esc(s.local)}" data-n="${s.seats_left}" ${s.seats_left === 0 ? 'disabled' : ''}>${s.seats_left === 0 ? 'Full' : 'Book'}</button>` : ''}</div></div>`).join('')
+    || '<p style="opacity:.7">No upcoming dates.</p>';
+  $('#sessions').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (b) openBook({ session: b.dataset.s, label: b.dataset.l, seats: +b.dataset.n, price: c.booking.unit_price_cents }); });
+  $('#book-series')?.addEventListener('click', () => openBook({ label: `All ${c.sessions.length} sessions, starting ${c.sessions[0]?.local || ''}`, seats: c.seats_left, price: c.series_price_cents ?? c.price_cents }));
+  if (room) renderPlan($('#plan'), { floors: [room.floor], selected: room.id, onPick: () => {} });
+}).catch((e) => { $('#main').innerHTML = `<div class="card"><h2>We couldn't find that class.</h2><p class="soft" style="margin-top:10px">${esc(e.message)} <a href="/classes/">See every class</a>.</p></div>`; });
+</script>
+</body>
+</html>

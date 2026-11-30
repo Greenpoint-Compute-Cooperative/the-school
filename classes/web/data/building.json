@@ -1,0 +1,469 @@
+{
+ "source": "theschool.nyc/floorplan.html",
+ "floors": [
+  {
+   "id": "2",
+   "name": "Second Floor",
+   "subtitle": "The Cells"
+  },
+  {
+   "id": "1",
+   "name": "First Floor",
+   "subtitle": "The Commons"
+  },
+  {
+   "id": "LL",
+   "name": "Lower Level",
+   "subtitle": "The Works"
+  },
+  {
+   "id": "R",
+   "name": "Roof",
+   "subtitle": "The Crown"
+  }
+ ],
+ "rooms": {
+  "ll-kitchen": {
+   "floor": "LL",
+   "oldName": "Kitchen",
+   "newName": "The Refectory Kitchen",
+   "dims": "20'10\" × 32'3\"",
+   "sqft": 672,
+   "purpose": "Production kitchen for community meals, large-scale event catering, and the sacred practice of breaking bread together."
+  },
+  "ll-g1": {
+   "floor": "LL",
+   "oldName": "G1",
+   "newName": "The Workshop",
+   "dims": "26'8\" × 23'6\"",
+   "sqft": 627,
+   "purpose": "Maker space for hardware, fabrication, and the physical manifestation of ideas into objects."
+  },
+  "ll-g2": {
+   "floor": "LL",
+   "oldName": "G2",
+   "newName": "The Studio",
+   "dims": "26'8\" × 23'6\"",
+   "sqft": 627,
+   "purpose": "Recording studio, media production, sound work—where vibrations become artifacts."
+  },
+  "ll-g3": {
+   "floor": "LL",
+   "oldName": "G3",
+   "newName": "The Laboratory",
+   "dims": "26'8\" × 41'11\"",
+   "sqft": 1096,
+   "purpose": "Experimental space for installations, large projects, and work that defies conventional categorization."
+  },
+  "ll-g4": {
+   "floor": "LL",
+   "oldName": "G4",
+   "newName": "The Archive",
+   "dims": "20'10\" × 35'7\"",
+   "sqft": 741,
+   "purpose": "Storage, physical library, and collection of artifacts—the memory palace of the community."
+  },
+  "ll-loading": {
+   "floor": "LL",
+   "oldName": "Loading Dock",
+   "newName": "Loading Dock",
+   "dims": "26'2\" × 29'8\"",
+   "sqft": 777,
+   "purpose": "Service entry for deliveries, equipment transport, and the practical necessities of sustaining creative work."
+  },
+  "ll-mech": {
+   "floor": "LL",
+   "oldName": "Mechanical Room",
+   "newName": "Mechanical Room",
+   "dims": "—",
+   "sqft": 0,
+   "purpose": "Building systems, infrastructure—the hidden heart that keeps everything running."
+  },
+  "1-auditorium": {
+   "floor": "1",
+   "oldName": "Auditorium",
+   "newName": "The Chapter House",
+   "dims": "48'1\" × 60'10\"",
+   "sqft": 2926,
+   "purpose": "Main gathering space for performances, assemblies, and the rituals that bind a community together."
+  },
+  "1-stage": {
+   "floor": "1",
+   "oldName": "Stage",
+   "newName": "The Altar",
+   "dims": "13' × 25'",
+   "sqft": 325,
+   "purpose": "Performance stage, presentations, and ceremonial focal point—where attention converges."
+  },
+  "1-kitchen": {
+   "floor": "1",
+   "oldName": "Kitchen",
+   "newName": "The Servery",
+   "dims": "14' × 21'2\"",
+   "sqft": 297,
+   "purpose": "Event service kitchen and catering staging for the nourishment of gathered souls."
+  },
+  "1-classroom": {
+   "floor": "1",
+   "oldName": "Class Room 1",
+   "newName": "The Salon",
+   "dims": "23' × 26'9\"",
+   "sqft": 616,
+   "purpose": "Intimate gatherings, seminars, private dinners—where ideas are exchanged in close quarters."
+  },
+  "1-office-lg": {
+   "floor": "1",
+   "oldName": "Office (Large)",
+   "newName": "Office",
+   "dims": "11'16\" × 23'",
+   "sqft": 268,
+   "purpose": "Administrative space for the practical business of running a monastery for the modern age."
+  },
+  "1-office-md": {
+   "floor": "1",
+   "oldName": "Office (Medium)",
+   "newName": "Office",
+   "dims": "10'3\" × 12'3\"",
+   "sqft": 126,
+   "purpose": "Private office for focused administrative work and one-on-one meetings."
+  },
+  "1-office-sm": {
+   "floor": "1",
+   "oldName": "Office (Small)",
+   "newName": "Office",
+   "dims": "13'9\" × 10'3\"",
+   "sqft": 141,
+   "purpose": "Compact workspace for quick tasks, phone calls, and momentary retreats from the commons."
+  },
+  "2-room7": {
+   "floor": "2",
+   "oldName": "Class Room 7",
+   "newName": "Cell VII",
+   "dims": "31'7\" × 20'3\"",
+   "sqft": 640,
+   "purpose": "Private studio for deep work, focused creation, and the cultivation of individual practice."
+  },
+  "2-room8": {
+   "floor": "2",
+   "oldName": "Class Room 8",
+   "newName": "Cell VIII",
+   "dims": "20'3\" × 15'3\"",
+   "sqft": 309,
+   "purpose": "Intimate cell for solitary work, meditation on craft, and undisturbed concentration."
+  },
+  "2-room5": {
+   "floor": "2",
+   "oldName": "Class Room 5",
+   "newName": "Cell V",
+   "dims": "31'2\" × 20'3\"",
+   "sqft": 632,
+   "purpose": "Private studio for deep work, focused creation, and the cultivation of individual practice."
+  },
+  "2-room4": {
+   "floor": "2",
+   "oldName": "Class Room 4",
+   "newName": "Cell IV",
+   "dims": "20'3\" × 31'1\"",
+   "sqft": 630,
+   "purpose": "Private studio for deep work, focused creation, and the cultivation of individual practice."
+  },
+  "2-room3": {
+   "floor": "2",
+   "oldName": "Class Room 3",
+   "newName": "The Scriptorium",
+   "dims": "23' × 30'5\"",
+   "sqft": 700,
+   "purpose": "Shared working space for collaborative deep work—where parallel practices create resonance."
+  },
+  "2-room2": {
+   "floor": "2",
+   "oldName": "Class Room 2",
+   "newName": "Cell II",
+   "dims": "23' × 30'",
+   "sqft": 690,
+   "purpose": "Private studio for deep work, focused creation, and the cultivation of individual practice."
+  },
+  "2-room6": {
+   "floor": "2",
+   "oldName": "Class Room 6",
+   "newName": "Cell VI",
+   "dims": "20'3\" × 15'7\"",
+   "sqft": 317,
+   "purpose": "Compact private studio for solitary practice and undisturbed concentration."
+  },
+  "2-office": {
+   "floor": "2",
+   "oldName": "Office",
+   "newName": "Office",
+   "dims": "8'7\" × 20'3\"",
+   "sqft": 174,
+   "purpose": "Administrative alcove for the coordination of community affairs on this floor."
+  },
+  "roof-current": {
+   "floor": "R",
+   "oldName": "Roof Deck (Current)",
+   "newName": "The Green",
+   "dims": "Approx. ~80' × ~45'",
+   "sqft": 0,
+   "purpose": "Currently accessible rooftop deck (green/blue area) used for gatherings, play, and open-air programming."
+  },
+  "roof-future": {
+   "floor": "R",
+   "oldName": "Roof (Future Expansion)",
+   "newName": "The Horizon",
+   "dims": "Approx. full roof footprint",
+   "sqft": 0,
+   "purpose": "Future rooftop build-out potential across the full footprint."
+  },
+  "common-roof": {
+   "floor": "Common",
+   "oldName": "Roof",
+   "newName": "The Crown",
+   "dims": "~80' × 90'",
+   "sqft": 0,
+   "purpose": "The building's cap—where sky meets structure."
+  },
+  "common-stairwell": {
+   "floor": "Common",
+   "oldName": "Stairwell",
+   "newName": "The Ascent",
+   "dims": "~10' × 15'",
+   "sqft": 150,
+   "purpose": "Vertical passage connecting the depths to the heights—the spine of the building."
+  },
+  "common-foyer": {
+   "floor": "Common",
+   "oldName": "Hallway",
+   "newName": "The Threshold",
+   "dims": "~15' × 20'",
+   "sqft": 300,
+   "purpose": "The main passage—where the outside world meets the community within."
+  }
+ },
+ "layouts": {
+  "1": [
+   {
+    "id": "1-kitchen",
+    "x": 28.5,
+    "y": 2.5,
+    "w": 27.5,
+    "h": 42
+   },
+   {
+    "id": "1-stage",
+    "x": 51.5,
+    "y": 23.5,
+    "w": 51,
+    "h": 26
+   },
+   {
+    "id": "1-auditorium",
+    "x": 28.5,
+    "y": 46.5,
+    "w": 96,
+    "h": 122
+   },
+   {
+    "id": "1-classroom",
+    "x": 2.5,
+    "y": 179.5,
+    "w": 53.5,
+    "h": 58
+   },
+   {
+    "id": "1-office-lg",
+    "x": 73,
+    "y": 191.5,
+    "w": 22.5,
+    "h": 46
+   },
+   {
+    "id": "1-office-md",
+    "x": 58,
+    "y": 2.5,
+    "w": 27,
+    "h": 19.5
+   },
+   {
+    "id": "1-office-sm",
+    "x": 97,
+    "y": 191.5,
+    "w": 27.5,
+    "h": 24
+   }
+  ],
+  "2": [
+   {
+    "id": "2-room7",
+    "x": 28.5,
+    "y": 2.5,
+    "w": 40.5,
+    "h": 84
+   },
+   {
+    "id": "2-room8",
+    "x": 84,
+    "y": 23.5,
+    "w": 40.5,
+    "h": 30
+   },
+   {
+    "id": "2-office",
+    "x": 28.5,
+    "y": 88,
+    "w": 40.5,
+    "h": 16.5
+   },
+   {
+    "id": "2-room6",
+    "x": 84,
+    "y": 55.5,
+    "w": 40.5,
+    "h": 31
+   },
+   {
+    "id": "2-room5",
+    "x": 28.5,
+    "y": 106.5,
+    "w": 40.5,
+    "h": 84
+   },
+   {
+    "id": "2-room4",
+    "x": 84,
+    "y": 88,
+    "w": 40.5,
+    "h": 83.5
+   },
+   {
+    "id": "2-room3",
+    "x": 28.5,
+    "y": 191.5,
+    "w": 40.5,
+    "h": 46
+   },
+   {
+    "id": "2-room2",
+    "x": 72,
+    "y": 191.5,
+    "w": 52.5,
+    "h": 46
+   }
+  ],
+  "LL": [
+   {
+    "id": "ll-kitchen",
+    "x": 29,
+    "y": 2.5,
+    "w": 41.5,
+    "h": 64.5
+   },
+   {
+    "id": "ll-g4",
+    "x": 29,
+    "y": 69,
+    "w": 41.5,
+    "h": 85.5
+   },
+   {
+    "id": "ll-loading",
+    "x": 72,
+    "y": 23.5,
+    "w": 52.5,
+    "h": 59.5
+   },
+   {
+    "id": "ll-g1",
+    "x": 2.5,
+    "y": 191.5,
+    "w": 52.5,
+    "h": 46
+   },
+   {
+    "id": "ll-g2",
+    "x": 72,
+    "y": 191.5,
+    "w": 52.5,
+    "h": 46
+   },
+   {
+    "id": "ll-g3",
+    "x": 72,
+    "y": 84.5,
+    "w": 52.5,
+    "h": 84
+   },
+   {
+    "id": "ll-mech",
+    "x": 2.5,
+    "y": 170.5,
+    "w": 31.5,
+    "h": 19.5
+   }
+  ],
+  "R": [
+   {
+    "id": "roof-future",
+    "points": [
+     [
+      28.5,
+      2.5
+     ],
+     [
+      131,
+      2.5
+     ],
+     [
+      131,
+      237.5
+     ],
+     [
+      2.5,
+      237.5
+     ],
+     [
+      2.5,
+      170.5
+     ],
+     [
+      28.5,
+      170.5
+     ]
+    ],
+    "fill": "#1f2329",
+    "stroke": "#2b2b2b",
+    "hover": "#ececec",
+    "accent": "#111111",
+    "fillOpacity": 0.1,
+    "strokeOpacity": 0.4
+   },
+   {
+    "id": "roof-current",
+    "points": [
+     [
+      52,
+      2.5
+     ],
+     [
+      131,
+      2.5
+     ],
+     [
+      131,
+      90
+     ],
+     [
+      52,
+      90
+     ]
+    ],
+    "fill": "#1f2329",
+    "stroke": "#2b2b2b",
+    "hover": "#ececec",
+    "accent": "#111111",
+    "fillOpacity": 0.16,
+    "strokeOpacity": 0.5
+   }
+  ]
+ }
+}

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account · The School</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <div id="main" class="grid"><div class="card"><p class="soft">Loading…</p></div></div>
+</div>
+<dialog id="roster"><div class="stack" id="roster-body"></div><div class="row" style="margin-top:16px"><button class="btn ghost small" onclick="this.closest('dialog').close()">Close</button></div></dialog>
+<script type="module">
+import { $, api, esc, frame, qs, dollars, onSubmit, sample } from '/app.js';
+import { renderPlan, roomInfo } from '/plan.js';
+frame();
+const main = $('#main');
+const statusChip = { draft: 'chip', pending: 'chip', published: 'chip green', declined: 'chip warn', cancelled: 'chip warn' };
+const statusWord = { draft: 'Draft', pending: 'Waiting for review', published: 'Live', declined: 'Sent back', cancelled: 'Cancelled' };
+
+function signIn(note) {
+  main.innerHTML = `<section class="grid split"><div class="card stack" style="gap:18px">
+    <span class="label">Account</span><h1 style="font-size:clamp(40px,5vw,80px)">Sign in.</h1>
+    <p class="big soft">No password. We email you a link that signs you in.</p>
+    ${note ? `<p class="error">${esc(note)}</p>` : ''}
+    <form class="stack" id="signin"><label class="field"><span>Email</span><input name="email" type="email" required autocomplete="email"></label>
+    <button class="btn green" type="submit">Email me a link</button></form><div id="dev"></div></div>
+    <div class="photo tall" style="background-image:url(/img/roof.jpg)"><span class="cap">The roof, 29 Nassau Ave</span></div></section>`;
+  onSubmit($('#signin'), async (v) => {
+    const r = await api('/auth/request-link', { method: 'POST', body: v });
+    if (r.dev_link) $('#dev').innerHTML = `<p class="note">Test mode: no email is sent. <a href="${esc(r.dev_link)}">Open the sign-in link</a>.</p>`;
+    return 'Check your email for the link. It works once and lasts 20 minutes.';
+  });
+}
+
+async function dashboard(me) {
+  const ins = me.instructor;
+  const [{ bookings }, mine, programs, rooms] = await Promise.all([
+    api('/me/bookings'), ins ? api('/me/classes') : { classes: [] }, api('/programs'), api('/rooms'),
+  ]);
+  const ready = ins?.payouts?.payouts_enabled;
+  main.innerHTML = `
+  <section class="card row between">
+    <div class="stack"><span class="label">Signed in as ${esc(me.user.email)}</span><h1 style="font-size:clamp(34px,4vw,64px)">${esc(ins?.display_name || me.user.name || 'Your account')}</h1></div>
+    <div class="row">${me.can_review ? '<a class="btn green" href="/account/review/">Review applications and classes</a>' : ''}${ins ? `<a class="btn ghost" href="/teachers/${esc(ins.slug)}/">Your teacher page</a>` : ''}<button class="btn ghost" id="out">Sign out</button></div>
+  </section>
+  ${ins ? `
+  <section class="grid split">
+    <div class="card stack" style="gap:14px">
+      <div class="row between"><h2>Your classes</h2><a class="btn small" href="#new">List a class</a></div>
+      <div id="classes"></div>
+    </div>
+    <div class="grid">
+      <div class="card ${ready ? '' : 'green'} stack">
+        <span class="label" ${ready ? '' : 'style="color:var(--ink)"'}>Getting paid</span>
+        <h3>${ready ? 'Payouts are set up.' : 'Set up payouts before you list a paid class.'}</h3>
+        <p class="soft">${me.payments_mode === 'mock' ? 'Test mode: no real money moves yet.' : 'Payments run through Stripe. Your share goes to your bank account.'}</p>
+        ${ready ? '' : '<div class="row"><button class="btn" id="onboard">Set up payouts</button></div>'}
+      </div>
+      <form class="card stack" id="profile" style="gap:14px">
+        <span class="label">Your teacher page</span>
+        <label class="field"><span>Name shown</span><input name="display_name" value="${esc(ins.display_name)}" required></label>
+        <label class="field"><span>About you</span><textarea name="bio">${esc(ins.bio || '')}</textarea></label>
+        <label class="field"><span>Photo link</span><input name="photo_url" type="url" value="${esc(ins.photo_url || '')}" placeholder="https://…"></label>
+        <label class="field"><span>Links</span><input name="links" value="${esc((ins.links || []).join(', '))}"></label>
+        <button class="btn" type="submit">Save</button>
+      </form>
+    </div>
+  </section>
+  <section class="grid split" id="new">
+    <form class="card stack" id="create" style="gap:14px">
+      <span class="label">List a class</span><h2>New class</h2>
+      <label class="field"><span>Title</span><input name="title" required maxlength="120"></label>
+      <label class="field"><span>One line about it</span><input name="summary" required maxlength="200"></label>
+      <label class="field"><span>Full description</span><textarea name="description" required></textarea></label>
+      <div class="grid cols-2">
+        <label class="field"><span>Program</span><select name="program_id">${programs.programs.map((p) => `<option value="${esc(p.slug)}">${esc(p.name)}</option>`).join('')}</select></label>
+        <label class="field"><span>Level</span><select name="level"><option value="all">All levels</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label>
+        <label class="field"><span>Price per person, in dollars (0 for free)</span><input name="price" type="number" min="0" step="1" value="25" required></label>
+        <label class="field"><span>Most people you can take</span><input name="capacity" type="number" min="1" max="400" value="12" required></label>
+      </div>
+      <label class="field"><span>How often</span><select name="kind" id="kind"><option value="one_time">One time</option><option value="recurring">Every week</option><option value="series">A series on dates I pick</option></select></label>
+      <div class="grid cols-2">
+        <label class="field" data-k="one_time recurring"><span id="date-label">Date</span><input name="date" type="date"></label>
+        <label class="field" data-k="one_time recurring"><span>Starts (New York time)</span><input name="time" type="time" value="19:00"></label>
+        <label class="field"><span>Length in minutes</span><input name="duration" type="number" min="15" max="600" step="15" value="120" required></label>
+        <label class="field" data-k="recurring"><span>Number of weeks (up to 26)</span><input name="count" type="number" min="2" max="26" value="6"></label>
+      </div>
+      <label class="field" data-k="series"><span>Dates and start times, one per line</span><textarea name="occurrences" placeholder="2026-12-02 18:30&#10;2026-12-09 18:30"></textarea></label>
+      <label class="field" data-k="series"><span>Series price</span><select name="pricing"><option value="per_session">Priced per session; people can also take the lot</option><option value="whole_series">One price for the whole series</option></select></label>
+      <label class="field"><span>Tags</span><input name="tags" placeholder="print, drawing"></label>
+      <input type="hidden" name="room_id" id="room_id">
+      <div class="row"><button class="btn green" type="submit">Send for review</button></div>
+      <p class="note">Someone from the program checks the class and confirms the room before it goes live.</p>
+    </form>
+    <div class="card stack">
+      <div class="row between"><span class="label">Room you'd like</span><span class="label" id="room-name">No preference</span></div>
+      <div id="plan"></div>
+      <p class="note" id="room-note">Tap a room. The program confirms it, or offers another, when it reviews your class.</p>
+    </div>
+  </section>` : `
+  <section class="card stack"><h2>Want to teach?</h2><p class="big soft">Teachers apply once and are approved by a program.</p><div class="row"><a class="btn green" href="/teach/">Apply to teach</a></div></section>`}
+  <section class="card stack"><h2>Your bookings</h2><div id="bookings"></div></section>`;
+
+  $('#out').onclick = async () => { await api('/auth/logout', { method: 'POST' }); location.href = '/'; };
+  $('#bookings').innerHTML = bookings.length ? `<table class="t"><tr><th>Class</th><th>When</th><th>Seats</th><th>Status</th></tr>${bookings.map((b) => `<tr><td><a href="/classes/${esc(b.class?.slug)}/">${esc(b.class?.title)}</a></td><td>${esc(b.sessions?.[0]?.local || '')}${b.sessions?.length > 1 ? ` + ${b.sessions.length - 1} more` : ''}</td><td>${b.quantity}</td><td><span class="chip">${esc(b.status)}</span></td></tr>`).join('')}</table>` : '<p class="empty">No bookings under this email yet. <a href="/classes/">Find a class</a>.</p>';
+  if (!ins) return;
+
+  $('#classes').innerHTML = mine.classes.length ? mine.classes.map((c) => `<div class="row between" style="border-top:1px solid var(--line);padding:14px 0">
+      <div class="stack" style="gap:4px"><div style="font-weight:600;font-size:18px">${esc(c.title)} ${sample(c)}</div>
+        <div class="soft" style="font-size:14px">${esc(c.next_session?.local || 'No upcoming dates')} · ${esc(c.room?.name || 'no room yet')} · ${esc(c.price_label)}</div>
+        ${c.decision_note && c.status === 'declined' ? `<div class="error">Note from the program: ${esc(c.decision_note)}</div>` : ''}
+        <div class="mono">${c.bookings.seats_confirmed} booked · ${dollars(c.bookings.gross_cents)} taken${c.bookings.seats_held ? ` · ${c.bookings.seats_held} paying now` : ''}</div></div>
+      <div class="row"><span class="${statusChip[c.status]}">${statusWord[c.status]}</span>
+        ${c.status === 'published' ? `<button class="btn ghost small" data-roster="${esc(c.id)}">Who's coming</button><a class="btn ghost small" href="/classes/${esc(c.slug)}/">View</a>` : ''}
+        ${c.status === 'draft' || c.status === 'declined' ? `<button class="btn small" data-submit="${esc(c.id)}">Send for review</button>` : ''}
+        ${c.status !== 'cancelled' && c.status !== 'declined' ? `<button class="btn ghost small" data-cancel="${esc(c.id)}">Cancel</button>` : ''}</div></div>`).join('')
+    : '<p class="empty">You have not listed a class yet.</p>';
+
+  $('#classes').addEventListener('click', async (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    try {
+      if (t.dataset.submit) { await api(`/me/classes/${t.dataset.submit}/submit`, { method: 'POST' }); return boot(); }
+      if (t.dataset.cancel) {
+        if (!confirm('Cancel this class? Everyone booked is refunded and told by email.')) return;
+        await api(`/me/classes/${t.dataset.cancel}/cancel`, { method: 'POST', body: {} }); return boot();
+      }
+      if (t.dataset.roster) {
+        const r = await api(`/me/classes/${t.dataset.roster}/roster`);
+        $('#roster-body').innerHTML = `<span class="label">Who's coming</span><h3>${esc(r.class.title)}</h3>` + r.sessions.map((s) => `<div style="border-top:1px solid var(--line);padding-top:10px"><b>${esc(s.local)}</b> <span class="mono">${s.capacity - s.seats_left} of ${s.capacity}</span>
+          ${s.attendees.length ? `<table class="t">${s.attendees.map((a) => `<tr><td>${esc(a.name)}</td><td><a href="mailto:${esc(a.email)}">${esc(a.email)}</a></td><td>${a.quantity}</td></tr>`).join('')}</table>` : '<p class="soft">Nobody yet.</p>'}</div>`).join('');
+        $('#roster').showModal();
+      }
+    } catch (err) { alert(err.message); }
+  });
+
+  $('#onboard')?.addEventListener('click', async () => { const r = await api('/me/stripe/onboard', { method: 'POST' }); location.href = r.url; });
+  onSubmit($('#profile'), async (v) => {
+    await api('/me/profile', { method: 'PUT', body: { display_name: v.display_name, bio: v.bio || '', photo_url: v.photo_url || null, links: (v.links || '').split(/[,\s]+/).filter(Boolean) } });
+    return 'Saved.';
+  });
+
+  // new class form
+  const bookable = new Set(rooms.rooms.filter((r) => r.bookable).map((r) => r.id));
+  let room = '';
+  const drawPlan = () => renderPlan($('#plan'), { selected: room, bookable, onPick: async (id) => {
+    room = room === id ? '' : id; $('#room_id').value = room;
+    const r = room && await roomInfo(room);
+    $('#room-name').textContent = r ? `${r.oldName} · ${r.floorName}` : 'No preference';
+    $('#room-note').textContent = r ? `${r.newName}. ${r.purpose || ''} ${r.dims ? r.dims + ', ' : ''}${r.sqft ? r.sqft + ' sq ft.' : ''}` : 'Tap a room. The program confirms it, or offers another, when it reviews your class.';
+    drawPlan();
+  } });
+  drawPlan();
+  const kind = $('#kind');
+  const showKind = () => { document.querySelectorAll('#create [data-k]').forEach((n) => { n.hidden = !n.dataset.k.split(' ').includes(kind.value); }); $('#date-label').textContent = kind.value === 'recurring' ? 'First date' : 'Date'; };
+  kind.onchange = showKind; showKind();
+  onSubmit($('#create'), async (v) => {
+    const dur = +v.duration;
+    if (+v.price > 0 && !ready) throw new Error('Set up payouts first (the green box above), then list a paid class. Free classes can be listed now.');
+    let schedule;
+    if (v.kind === 'one_time') { if (!v.date) throw new Error('Pick a date.'); schedule = { start: `${v.date}T${v.time}`, duration_minutes: dur }; }
+    else if (v.kind === 'recurring') {
+      if (!v.date) throw new Error('Pick the first date.');
+      const [y, m, d] = v.date.split('-').map(Number);
+      schedule = { weekday: new Date(Date.UTC(y, m - 1, d)).getUTCDay(), start_time: v.time, duration_minutes: dur, starts_on: v.date, count: +v.count };
+    } else {
+      const occ = (v.occurrences || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => l.replace(/\s+/, 'T'));
+      if (occ.length < 2) throw new Error('A series needs at least two dates, one per line, like 2026-12-02 18:30.');
+      schedule = { duration_minutes: dur, occurrences: occ };
+    }
+    const body = { program_id: v.program_id, title: v.title, summary: v.summary, description: v.description, kind: v.kind, level: v.level,
+      price_cents: Math.round(+v.price * 100), pricing: v.kind === 'series' ? v.pricing : 'per_session', capacity: +v.capacity,
+      tags: (v.tags || '').split(',').map((t) => t.trim()).filter(Boolean), schedule, ...(v.room_id ? { room_id: v.room_id } : {}) };
+    const c = await api('/me/classes', { method: 'POST', body });
+    await api(`/me/classes/${c.id}/submit`, { method: 'POST' });
+    boot();
+  });
+}
+
+async function boot() {
+  const me = await api('/me');
+  if (!me.user) return signIn(qs.get('signin') === 'invalid' ? 'That link was already used or has run out. Ask for a new one.' : '');
+  dashboard(me).catch((e) => { main.innerHTML = `<div class="card"><h2>Something went wrong.</h2><p class="error">${esc(e.message)}</p></div>`; });
+}
+boot();
+</script>
+</body>
+</html>

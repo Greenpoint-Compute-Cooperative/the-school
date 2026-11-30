@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask for a class · The School</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <section class="grid split">
+    <div class="card stack" style="gap:16px">
+      <span class="label">Ask for a class</span>
+      <h1 style="font-size:clamp(40px,5.4vw,88px)">I'd take a class about…</h1>
+      <p class="big soft">Say what you want to learn. Others add their name, and teachers see what there's a room full of people for.</p>
+      <div class="row"><button class="chip" data-s="votes" aria-pressed="true">Most wanted</button><button class="chip" data-s="new" aria-pressed="false">Newest</button></div>
+      <div id="list"></div>
+    </div>
+    <div class="grid" style="grid-template-rows:auto 1fr">
+    <form class="card green stack" id="ask" style="gap:16px">
+      <span class="label" style="color:var(--ink)">Your request</span>
+      <label class="field"><span style="color:var(--ink)">I'd take a class about</span><input name="topic" required maxlength="120" placeholder="Bookbinding, synthesizers, tax for freelancers…"></label>
+      <label class="field"><span style="color:var(--ink)">Anything more</span><textarea name="detail" placeholder="Level, evenings or weekends, one night or a series"></textarea></label>
+      <label class="field"><span style="color:var(--ink)">Your first name</span><input name="name" autocomplete="given-name"></label>
+      <label class="field"><span style="color:var(--ink)">Email (we write when it's scheduled; never shown)</span><input name="email" type="email" required autocomplete="email" id="email"></label>
+      <button class="btn" type="submit">Ask for it</button>
+    </form>
+    <div class="photo fill" style="background-image:url(/img/lounge.jpg)"><span class="cap">A lounge upstairs</span></div>
+    </div>
+  </section>
+</div>
+<script type="module">
+import { $, api, esc, frame, onSubmit, sample } from '/app.js';
+frame();
+let sort = 'votes';
+const mine = () => localStorage.getItem('school-email') || '';
+$('#email').value = mine();
+async function load() {
+  const { requests } = await api('/requests?sort=' + sort);
+  $('#list').innerHTML = requests.map((r) => `<div class="row" style="border-top:1px solid var(--line);padding:14px 0;flex-wrap:nowrap;align-items:flex-start">
+    <button class="vote" data-id="${esc(r.id)}" aria-label="I want this too, ${r.votes} so far"><b>${r.votes}</b>want it</button>
+    <div class="stack" style="gap:4px"><div style="font-weight:600;font-size:18px;letter-spacing:-.015em">${esc(r.topic)} ${sample(r)}</div>
+      <p class="soft">${esc(r.detail || '')}</p>
+      <div class="row">${r.program ? `<span class="chip">${esc(r.program.name)}</span>` : ''}${r.class ? `<a class="chip green" href="/classes/${esc(r.class.slug)}/">It's on: ${esc(r.class.title)}</a>` : r.claimed_by ? `<span class="chip green">${esc(r.claimed_by.display_name)} will teach it</span>` : ''}<span class="mono">asked by ${esc(r.requested_by || 'someone')}</span></div></div></div>`).join('')
+    || '<p class="empty">No requests yet. Be the first.</p>';
+}
+document.addEventListener('click', async (e) => {
+  const s = e.target.closest('[data-s]');
+  if (s) { sort = s.dataset.s; document.querySelectorAll('[data-s]').forEach((b) => b.setAttribute('aria-pressed', b === s)); return load(); }
+  const v = e.target.closest('.vote');
+  if (!v) return;
+  const email = mine() || prompt('Your email, so each person counts once. It is never shown.');
+  if (!email) return;
+  try { await api(`/requests/${v.dataset.id}/vote`, { method: 'POST', body: { email } }); localStorage.setItem('school-email', email); load(); }
+  catch (err) { alert(err.message); }
+});
+onSubmit($('#ask'), async (v) => {
+  await api('/requests', { method: 'POST', body: v });
+  localStorage.setItem('school-email', v.email);
+  $('#ask').reset(); $('#email').value = v.email; load();
+  return 'Added. We will write to you if someone schedules it.';
+});
+load();
+</script>
+</body>
+</html>

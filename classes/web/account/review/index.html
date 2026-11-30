@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review · The School</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <div id="main" class="grid"><div class="card"><p class="soft">Loading…</p></div></div>
+</div>
+<script type="module">
+import { $, api, esc, frame, dollars, sample } from '/app.js';
+frame();
+const main = $('#main');
+const pct = (bps) => bps / 100 + '%';
+
+async function boot() {
+  const me = await api('/me');
+  if (!me.user) { location.href = '/account/'; return; }
+  if (!me.can_review) { main.innerHTML = '<div class="card"><h2>This page is for program stewards.</h2><p class="soft">Ask an admin to add you to your program.</p></div>'; return; }
+  const [apps, classes, sum, rooms] = await Promise.all([api('/admin/applications'), api('/admin/classes'), api('/admin/summary'), api('/rooms')]);
+  const roomOpts = (sel) => '<option value="">Choose a room</option>' + rooms.rooms.filter((r) => r.bookable).map((r) => `<option value="${esc(r.id)}" ${r.id === sel ? 'selected' : ''}>${esc(r.name)} · ${esc(r.floor_label)}${r.capacity ? ` · fits ${r.capacity}` : ''}</option>`).join('');
+  main.innerHTML = `
+  <section class="card row between"><div class="stack"><span class="label">Review · ${me.is_admin ? 'All programs' : esc(me.manages_programs.map((p) => p.name).join(', '))}</span><h1 style="font-size:clamp(34px,4vw,64px)">To decide.</h1></div>
+    <div class="row"><span class="chip ${apps.applications.length ? 'green' : ''}">${apps.applications.length} applications</span><span class="chip ${classes.classes.length ? 'green' : ''}">${classes.classes.length} classes</span></div></section>
+  <section class="grid cols-2">
+    <div class="card stack" style="gap:14px"><h2>People applying to teach</h2>
+      ${apps.applications.map((a) => `<div class="stack" data-app="${esc(a.id)}" style="border-top:1.5px solid var(--ink);padding-top:14px">
+        <div class="row between"><h3>${esc(a.name)} ${sample(a)}</h3><span class="chip">${esc(a.program.name)}</span></div>
+        <a class="mono" href="mailto:${esc(a.email)}">${esc(a.email)}</a>
+        <dl class="kv"><dt>Would teach</dt><dd>${esc(a.what_teach)}</dd><dt>Format</dt><dd>${esc(a.format || '—')}</dd><dt>For</dt><dd>${esc(a.audience || '—')}</dd><dt>About</dt><dd>${esc(a.bio || '—')}</dd><dt>When</dt><dd>${esc(a.when_pref || '—')}</dd>
+        <dt>Links</dt><dd>${(a.links || []).filter((l) => /^https?:\/\//i.test(l)).map((l) => `<a rel="nofollow noopener" target="_blank" href="${esc(l)}">${esc(l)}</a>`).join(' · ') || '—'}</dd></dl>
+        <textarea placeholder="Note to the applicant (needed to decline)" style="min-height:64px"></textarea>
+        <div class="row"><button class="btn green small" data-d="approve">Approve</button><button class="btn ghost small" data-d="decline">Decline</button><span class="error"></span></div></div>`).join('') || '<p class="empty">Nobody waiting.</p>'}
+    </div>
+    <div class="card stack" style="gap:14px"><h2>Classes waiting to go live</h2>
+      ${classes.classes.map((c) => `<div class="stack" data-cls="${esc(c.id)}" style="border-top:1.5px solid var(--ink);padding-top:14px">
+        <div class="row between"><h3>${esc(c.title)} ${sample(c)}</h3><span class="chip">${esc(c.program.name)}</span></div>
+        <span class="mono">${esc(c.instructor.display_name)} · ${esc(c.price_label)} · up to ${c.capacity}</span>
+        <p>${esc(c.summary || '')}</p><p class="soft" style="white-space:pre-line">${esc(c.description || '')}</p>
+        <dl class="kv"><dt>Dates</dt><dd>${c.sessions.map((s) => esc(s.local)).join('<br>')}</dd>
+        ${c.room_conflicts?.length ? `<dt>Clash</dt><dd class="error">${c.room_conflicts.map((k) => esc(`${k.class?.title || k.title || 'Another class'}, ${k.local || ''}`)).join('<br>')}</dd>` : ''}</dl>
+        <p class="note">${esc(c.content_note || '')}</p>
+        <label class="field"><span>Room</span><select>${roomOpts(c.room?.id)}</select></label>
+        <textarea placeholder="Note to the teacher (needed to send it back)" style="min-height:64px"></textarea>
+        <div class="row"><button class="btn green small" data-d="approve">Approve and publish</button><button class="btn ghost small" data-d="decline">Send back</button><span class="error"></span></div></div>`).join('') || '<p class="empty">Nothing waiting.</p>'}
+    </div>
+  </section>
+  <section class="card stack" style="gap:14px">
+    <div class="row between"><h2>Money</h2><span class="note">${esc(sum.note || '')}</span></div>
+    <div class="grid cols-4">${[['Taken', sum.totals.gross_cents], ['Refunded', sum.totals.refunded_cents], ["The School's share", sum.totals.fee_cents], ["Teachers' share", sum.totals.instructor_share_cents]].map(([l, v]) => `<div class="stack" style="background:var(--card-2);border-radius:var(--radius-sm);padding:16px"><span class="label">${l}</span><div style="font:800 34px var(--sans);letter-spacing:-.04em">${dollars(v)}</div></div>`).join('')}</div>
+    <table class="t"><tr><th>Program</th><th>The School keeps</th><th>Bookings</th><th>Taken</th><th>School</th><th>Teachers</th></tr>
+      ${sum.programs.map((p) => `<tr><td>${esc(p.program.name)}</td><td>${pct(p.program.fee_bps)}</td><td>${p.bookings}</td><td>$${p.gross_cents / 100}</td><td>$${p.fee_cents / 100}</td><td>$${p.instructor_share_cents / 100}</td></tr>`).join('')}</table>
+  </section>
+  ${me.is_admin ? `<section class="card stack" style="gap:14px"><h2>Room sizes</h2><p class="soft">How many people each room holds for a class. Until a room has a number, class size is the teacher's own limit.</p>
+    <div class="grid cols-4" id="caps">${rooms.rooms.filter((r) => r.bookable).map((r) => `<label class="field"><span>${esc(r.name)} · ${esc(r.floor_label)}</span><input type="number" min="1" max="500" data-room="${esc(r.id)}" value="${r.capacity ?? ''}" placeholder="not set"></label>`).join('')}</div></section>` : ''}`;
+
+  main.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-d]'); if (!b) return;
+    const box = b.closest('[data-app],[data-cls]'), err = box.querySelector('.error:last-child');
+    const note = box.querySelector('textarea').value.trim();
+    err.textContent = ''; b.disabled = true;
+    try {
+      if (box.dataset.app) await api(`/admin/applications/${box.dataset.app}/decision`, { method: 'POST', body: { decision: b.dataset.d, note } });
+      else await api(`/admin/classes/${box.dataset.cls}/decision`, { method: 'POST', body: { decision: b.dataset.d, note, ...(box.querySelector('select').value ? { room_id: box.querySelector('select').value } : {}) } });
+      boot();
+    } catch (x) { err.textContent = x.message; b.disabled = false; }
+  });
+  $('#caps')?.addEventListener('change', async (e) => {
+    const i = e.target.closest('[data-room]'); if (!i) return;
+    try { await api(`/admin/rooms/${i.dataset.room}`, { method: 'PUT', body: { capacity: i.value ? +i.value : null } }); i.style.borderColor = 'var(--green-deep)'; }
+    catch (x) { alert(x.message); }
+  });
+}
+boot().catch((e) => { main.innerHTML = `<div class="card"><h2>Something went wrong.</h2><p class="error">${esc(e.message)}</p></div>`; });
+</script>
+</body>
+</html>

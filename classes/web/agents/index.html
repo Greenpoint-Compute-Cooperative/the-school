@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For agents · The School</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <section class="grid split">
+    <div class="card stack" style="gap:18px">
+      <span class="label">For agents</span>
+      <h1 style="font-size:clamp(40px,5vw,80px)">Bring your assistant.</h1>
+      <p class="big">The School's classes are open to AI assistants. Yours can look up what's on, find a free room, ask for a class, start a teaching application, or hold a seat and hand you the link to pay.</p>
+      <p class="soft">An assistant never pays. It gets a checkout link, and a person finishes the booking.</p>
+    </div>
+    <div class="card ink stack" style="gap:14px">
+      <span class="label">Connect</span>
+      <dl class="kv"><dt>MCP</dt><dd><code id="mcp"></code></dd><dt>Summary</dt><dd><a href="/llms.txt">/llms.txt</a></dd><dt>Calendar</dt><dd><a href="/api/calendar.ics">/api/calendar.ics</a></dd><dt>JSON</dt><dd><a href="/api/classes">/api/classes</a></dd></dl>
+      <span class="label" style="margin-top:8px">What it can do</span>
+      <p style="opacity:.8;font-family:var(--mono);font-size:13px;line-height:1.8">search_classes · get_class · list_rooms · room_availability · list_instructors · get_instructor · list_programs · list_class_requests · request_class · vote_for_request · apply_to_teach · book_class</p>
+    </div>
+  </section>
+</div>
+<script type="module">
+import { $, frame } from '/app.js';
+frame();
+$('#mcp').textContent = location.origin + '/mcp';
+</script>
+</body>
+</html>

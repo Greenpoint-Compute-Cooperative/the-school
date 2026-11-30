@@ -1,0 +1,29 @@
+// Test site only: Stripe sandbox, sample data, no email sent (sign-in links are shown on the page).
+// Deploy: npx wrangler deploy --config wrangler.test.jsonc
+// Secrets (set with `wrangler secret put --config wrangler.test.jsonc`): STRIPE_SECRET_KEY (sandbox), ADMIN_EMAILS, STRIPE_WEBHOOK_SECRET.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "school-classes-test",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-11-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "../web",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/mcp", "/llms.txt", "/classes/*", "/teachers/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "school-classes-test",
+      "database_id": "91c79071-bd03-40dd-8904-e939ee9cd5ec",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "vars": {
+    "PAYMENTS_MODE": "stripe",
+    "DEV_MODE": "1"
+  },
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classes at The School · 29 Nassau Ave</title>
+<meta name="description" content="Classes, workshops and reading groups taught at The School, 29 Nassau Ave, Brooklyn. Find one, book a seat, or teach your own.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <div class="card lede">
+      <span class="label">29 Nassau Ave · Brooklyn</span>
+      <h1>Take a class <em>in the building.</em></h1>
+      <div class="stack">
+        <p class="big">Workshops, courses and reading groups taught by the people who work here. Pick a room that's lit up, or pick a night.</p>
+        <div class="row">
+          <a class="btn green" href="/classes/">See every class</a>
+          <a class="btn ghost" href="/teach/">Teach one</a>
+          <a class="btn ghost" href="/requests/">Ask for one</a>
+        </div>
+      </div>
+    </div>
+    <div class="card stack" style="gap:20px">
+      <div class="row between">
+        <span class="label" id="plan-title">This fortnight in the building</span>
+        <div class="plan-legend mono"><span class="l-live">Class on</span><span>Free room</span></div>
+      </div>
+      <div id="plan"></div>
+      <div class="days" id="days" role="group" aria-label="Pick a day"></div>
+    </div>
+  </section>
+
+  <section class="grid split">
+    <div class="card">
+      <div class="row between" style="margin-bottom:8px">
+        <h2 id="day-title">What's on</h2>
+        <button class="chip" id="clear-room" hidden>All rooms ×</button>
+      </div>
+      <div id="slots"></div>
+    </div>
+    <div class="photo tall" style="background-image:url(/img/auditorium-day.jpg)"><span class="cap">The Auditorium, first floor</span></div>
+  </section>
+
+  <form class="card ink signup-band" id="signup">
+    <div class="stack">
+      <span class="label">Mailing list</span>
+      <h2>Hear when new classes open.</h2>
+      <p style="opacity:.7;max-width:44ch">One short email when there is something new. Pick the programs you care about, or leave them all on.</p>
+    </div>
+    <div class="stack" style="gap:14px;align-content:center">
+      <div class="row" id="signup-programs"></div>
+      <div class="signup-row">
+        <input name="email" type="email" required autocomplete="email" placeholder="you@example.com" aria-label="Your email">
+        <button class="btn green" type="submit">Sign up</button>
+      </div>
+    </div>
+  </form>
+
+  <section class="card stack" id="programs" style="gap:20px">
+    <div class="row between" style="align-items:end">
+      <div class="stack"><span class="label">Programs</span><h2>Who runs the classes.</h2></div>
+      <p class="soft" style="max-width:46ch">Classes here belong to programs. Each one has its own people, its own subjects, and approves its own teachers.</p>
+    </div>
+    <div class="grid cols-3" id="program-cards"></div>
+  </section>
+
+  <section class="card stack" style="gap:20px">
+    <div class="row between"><h2>Coming up</h2><a class="btn ghost small" href="/classes/">All classes</a></div>
+    <div class="grid cols-4" id="featured" style="background:var(--card-2);padding:var(--gap);border-radius:var(--radius)"></div>
+  </section>
+
+  <section class="grid cols-2">
+    <div class="card green stack" style="gap:18px">
+      <span class="label" style="color:var(--ink)">People are asking for</span>
+      <div id="asks" class="stack"></div>
+      <div class="row"><a class="btn" href="/requests/">Ask for a class</a></div>
+    </div>
+    <div class="card stack" style="gap:18px;align-content:space-between">
+      <div class="stack">
+        <span class="label">Teach here</span>
+        <h2>Know something worth an evening?</h2>
+        <p class="big soft">Apply to teach. Set your own price. We find the room, take the bookings and pay you.</p>
+      </div>
+      <div class="row"><a class="btn" href="/teach/">Apply to teach</a></div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import { $, api, esc, frame, classCard, slotRow, dayKey, dayParts, nyToday, addDays, sample, onSubmit } from '/app.js';
+import { renderPlan, roomInfo } from '/plan.js';
+frame();
+
+const today = nyToday();
+const days = Array.from({ length: 14 }, (_, i) => addDays(today, i));
+let byDay = {}, picked = today, room = null;
+
+function draw() {
+  const list = (byDay[picked] || []);
+  const live = {};
+  for (const s of list) if (s.room) live[s.room.id] = (live[s.room.id] || 0) + 1;
+  renderPlan($('#plan'), { live, selected: room, onPick: (id) => { room = room === id ? null : id; draw(); } });
+  const p = dayParts(picked);
+  const shown = room ? list.filter((s) => s.room?.id === room) : list;
+  $('#clear-room').hidden = !room;
+  (room ? roomInfo(room) : Promise.resolve(null)).then((r) => {
+    $('#day-title').textContent = (picked === today ? 'Today' : p.label) + (r ? ` · ${r.oldName}` : '');
+    // a quiet day shouldn't leave the card empty: show what comes next
+    const later = shown.length < 3 ? days.filter((k) => k > picked).flatMap((k) => byDay[k] || []).filter((s) => !room || s.room?.id === room).slice(0, 3 - shown.length) : [];
+    $('#slots').innerHTML = (shown.length ? shown.map(slotRow).join('')
+      : `<p class="empty">${r ? `Nothing in ${esc(r.oldName)} (${esc(r.newName)}) that day.` : 'Nothing on that day.'} <a href="/requests/">Ask for a class</a> or <a href="/teach/">teach one</a>.</p>`)
+      + (later.length ? `<div class="label" style="margin:14px 0 2px;padding-top:14px;border-top:1.5px solid var(--ink)">Next up</div>` + later.map((s) => slotRow(s).replace('<time><b>', `<time><span style="display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em">${dayParts(dayKey(s.starts_local)).label}</span><b>`)).join('') : '');
+  });
+  $('#days').innerHTML = days.map((k) => { const d = dayParts(k); const n = (byDay[k] || []).length;
+    return `<button class="day" data-k="${k}" aria-pressed="${k === picked}" aria-label="${d.label}, ${n} classes"><small>${d.weekday}</small><b>${d.day}</b><span class="dots">${'<i></i>'.repeat(Math.min(n, 4))}</span></button>`; }).join('');
+}
+$('#days').addEventListener('click', (e) => { const b = e.target.closest('.day'); if (b) { picked = b.dataset.k; draw(); } });
+$('#clear-room').addEventListener('click', () => { room = null; draw(); });
+
+const from = today + 'T00:00', to = addDays(today, 14) + 'T00:00';
+api(`/sessions?from=${encodeURIComponent(new Date().toISOString())}&to=${encodeURIComponent(new Date(Date.now() + 14 * 864e5).toISOString())}`).then(({ sessions }) => {
+  for (const s of sessions) (byDay[dayKey(s.starts_local)] ||= []).push(s);
+  picked = days.find((k) => byDay[k]) || today;
+  draw();
+}).catch(() => { draw(); });
+
+api('/classes').then(({ classes }) => {
+  $('#featured').innerHTML = classes.slice(0, 4).map(classCard).join('') || '<p class="empty">No classes yet.</p>';
+});
+api('/programs').then(({ programs }) => {
+  $('#program-cards').innerHTML = programs.map((p) => `<article class="program">
+    <div class="row between"><span class="chip green">${p.class_count} ${p.class_count === 1 ? 'class' : 'classes'} coming up</span></div>
+    <h3>${esc(p.name)}</h3>
+    <p>${esc(p.blurb || '')}</p>
+    <dl class="kv">
+      ${p.led_by ? `<dt>Led by</dt><dd>${esc(p.led_by)}</dd>` : ''}
+      ${p.covers?.length ? `<dt>Covers</dt><dd><div class="row" style="gap:6px">${p.covers.map((c) => `<span class="chip">${esc(c)}</span>`).join('')}</div></dd>` : ''}
+    </dl>
+    <div class="row" style="margin-top:auto"><a class="btn small" href="/classes/?program=${esc(p.slug)}">See its classes</a><a class="btn ghost small" href="/teach/?program=${esc(p.slug)}">Teach in it</a></div>
+  </article>`).join('');
+  $('#signup-programs').innerHTML = programs.map((p) => `<label class="chip pick"><input type="checkbox" name="p" value="${esc(p.slug)}" checked> ${esc(p.name)}</label>`).join('');
+});
+onSubmit($('#signup'), async (v) => {
+  const programs = [...document.querySelectorAll('#signup [name=p]:checked')].map((i) => i.value);
+  await api('/subscribe', { method: 'POST', body: { email: v.email, programs, source: 'home' } });
+  $('#signup').innerHTML = '<div class="stack"><span class="label">Mailing list</span><h2>You\'re on the list.</h2><p style="opacity:.7">We\'ll write when new classes open.</p></div>';
+});
+api('/requests?sort=votes').then(({ requests }) => {
+  $('#asks').innerHTML = requests.slice(0, 4).map((r) => `<div class="row between" style="border-top:1.5px solid var(--ink);padding-top:10px;flex-wrap:nowrap">
+    <div><b style="font-size:19px;letter-spacing:-.02em">${esc(r.topic)}</b> ${sample(r)}</div><span class="mono" style="color:var(--ink)">${r.votes} want it</span></div>`).join('');
+});
+</script>
+</body>
+</html>

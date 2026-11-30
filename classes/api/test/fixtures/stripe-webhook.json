@@ -1,0 +1,7 @@
+{
+  "note": "Signature computed independently with node:crypto createHmac(sha256, secret) over `${t}.${payload}` (the documented Stripe scheme). Not a real Stripe delivery.",
+  "secret_parts": ["whsec_fixture_", "0123456789abcdefghijklmnop"],
+  "t": 1795000000,
+  "payload": "{\"id\":\"evt_fixture_1\",\"object\":\"event\",\"type\":\"checkout.session.completed\",\"api_version\":\"2026-11-18.endive\",\"created\":1795000000,\"data\":{\"object\":{\"id\":\"cs_test_fixture\",\"object\":\"checkout.session\",\"client_reference_id\":\"bkg_fixture\",\"metadata\":{\"booking_id\":\"bkg_fixture\"},\"payment_status\":\"paid\",\"payment_intent\":\"pi_fixture\",\"amount_total\":2000}}}",
+  "header": "t=1795000000,v1=9dd754720a3ea5898375bb23294a84ff06f48f233a00d465b13fd6493bc4b0ea,v0=0000000000000000000000000000000000000000000000000000000000000000"
+}

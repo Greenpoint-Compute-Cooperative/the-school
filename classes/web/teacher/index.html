@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teacher · The School</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <div id="main" class="grid"><div class="card"><p class="soft">Loading…</p></div></div>
+</div>
+<script type="module">
+import { $, api, esc, frame, avatar, sample, classCard } from '/app.js';
+frame();
+const slug = location.pathname.split('/').filter(Boolean)[1];
+const safeUrl = (u) => /^https?:\/\//i.test(u);
+api('/instructors/' + encodeURIComponent(slug)).then((i) => {
+  document.title = `${i.display_name} · The School`;
+  $('#main').innerHTML = `<section class="card grid" style="grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:start">
+      ${avatar(i, 'lg')}
+      <div class="stack" style="gap:16px"><div class="row between"><span class="label">Teacher</span>${sample(i)}</div><h1 style="font-size:clamp(38px,5vw,84px)">${esc(i.display_name)}</h1>
+      <div class="prose">${esc(i.bio || '')}</div>
+      <div class="row">${(i.links || []).filter(safeUrl).map((l) => `<a class="chip" rel="nofollow noopener" target="_blank" href="${esc(l)}">${esc(l.replace(/^https?:\/\//, ''))}</a>`).join('')}</div></div>
+    </section>
+    <section class="grid cols-3">${(i.classes || []).map(classCard).join('')}
+      <div class="card green stack" style="gap:16px;align-content:space-between;grid-column:span ${3 - ((i.classes || []).length % 3)}">
+        <div class="stack"><span class="label" style="color:var(--ink)">${(i.classes || []).length ? 'Something else?' : 'Nothing scheduled right now'}</span>
+        <h2>Ask ${esc(i.display_name.split(' ')[0])} for a class.</h2><p class="big">Say what you would take. Teachers see what people ask for.</p></div>
+        <div class="row"><a class="btn" href="/requests/">Ask for a class</a></div></div></section>`;
+}).catch((e) => { $('#main').innerHTML = `<div class="card"><h2>We couldn't find that teacher.</h2><p class="soft">${esc(e.message)}</p></div>`; });
+</script>
+</body>
+</html>

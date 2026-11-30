@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classes · The School</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <section class="grid split">
+    <div class="card stack" style="gap:28px;align-content:space-between">
+      <div class="stack" style="gap:18px">
+        <span class="label">Directory</span>
+        <h1 style="font-size:clamp(48px,7vw,120px)">Every class.</h1>
+        <p class="big soft" id="count"></p>
+      </div>
+      <div class="stack" style="gap:14px">
+        <input id="q" type="search" placeholder="Search classes, e.g. printmaking" aria-label="Search classes">
+        <div class="row" id="programs"></div>
+        <div class="row"><button class="chip" id="free" aria-pressed="false">Free only</button><button class="chip" id="clear" hidden>Clear room ×</button></div>
+      </div>
+    </div>
+    <div class="card stack"><span class="label">Filter by room</span><div id="plan"></div></div>
+  </section>
+  <section class="grid cols-3" id="list"></section>
+</div>
+<script type="module">
+import { $, api, esc, frame, classCard, qs } from '/app.js';
+import { renderPlan } from '/plan.js';
+frame();
+const f = { program: qs.get('program') || '', room: qs.get('room') || '', free: false, q: '' };
+let all = [];
+async function load() {
+  const p = new URLSearchParams();
+  if (f.program) p.set('program', f.program);
+  if (f.free) p.set('free', '1');
+  if (f.q) p.set('q', f.q);
+  const { classes } = await api('/classes?' + p);
+  all = classes;
+  const live = {};
+  for (const c of all) if (c.room) live[c.room.id] = (live[c.room.id] || 0) + 1;
+  renderPlan($('#plan'), { live, selected: f.room, onPick: (id) => { f.room = f.room === id ? '' : id; load(); } });
+  const shown = f.room ? all.filter((c) => c.room?.id === f.room) : all;
+  $('#clear').hidden = !f.room;
+  const rooms = new Set(shown.map((c) => c.room?.id).filter(Boolean)).size;
+  $('#count').textContent = shown.length ? `${shown.length} ${shown.length === 1 ? 'class' : 'classes'} in ${rooms} ${rooms === 1 ? 'room' : 'rooms'}. Tap a room on the plan to see what's taught there.` : '';
+  $('#list').innerHTML = shown.map(classCard).join('') ||
+    `<div class="card" style="grid-column:1/-1"><h3>Nothing matches yet.</h3><p class="soft" style="margin-top:8px">Want it to exist? <a href="/requests/">Ask for a class</a>, or <a href="/teach/">teach it</a>.</p></div>`;
+}
+api('/programs').then(({ programs }) => {
+  const draw = () => { $('#programs').innerHTML = [{ slug: '', name: 'All programs' }, ...programs].map((p) => `<button class="chip" data-p="${esc(p.slug)}" aria-pressed="${f.program === p.slug}">${esc(p.name)}</button>`).join(''); };
+  draw();
+  $('#programs').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) { f.program = b.dataset.p; draw(); load(); } });
+});
+$('#free').addEventListener('click', (e) => { f.free = !f.free; e.target.setAttribute('aria-pressed', f.free); load(); });
+$('#clear').addEventListener('click', () => { f.room = ''; load(); });
+let t; $('#q').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { f.q = e.target.value.trim(); load(); }, 250); });
+load();
+</script>
+</body>
+</html>
