@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teachers · The School</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <section class="grid split">
+  <div class="card stack" style="align-content:space-between;gap:28px"><span class="label">Who teaches here</span><h1 style="font-size:clamp(40px,5vw,80px)">Teachers.</h1>
+    <p class="big soft" style="max-width:52ch">Everyone here applied and was approved by the program they teach in. <a href="/teach/">Apply to join them.</a></p></div>
+  <div class="photo tall" style="background-image:url(/img/stair.jpg)"><span class="cap">The stair, 29 Nassau Ave</span></div>
+  </section>
+  <section class="grid cols-3" id="list"></section>
+</div>
+<script type="module">
+import { $, api, esc, frame, avatar, sample } from '/app.js';
+frame();
+api('/instructors').then(({ instructors }) => {
+  $('#list').innerHTML = instructors.map((i) => `<a class="class-card" href="/teachers/${esc(i.slug)}/">
+    <div class="stack"><div class="row between">${avatar(i)}${sample(i)}</div><h3>${esc(i.display_name)}</h3><p class="soft">${esc(i.bio || '')}</p></div>
+    <div class="row">${i.programs.map((p) => `<span class="chip">${esc(p.name)}</span>`).join('')}<span class="chip green">${i.class_count} ${i.class_count === 1 ? 'class' : 'classes'}</span></div></a>`).join('')
+    || '<div class="card"><p class="empty">No teachers yet.</p></div>';
+});
+</script>
+</body>
+</html>

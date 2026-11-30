@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your booking · The School</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <section class="card stack" id="main" style="gap:18px"><p class="soft">Loading…</p></section>
+</div>
+<script type="module">
+import { $, api, esc, frame, qs, money } from '/app.js';
+frame();
+const id = qs.get('id'), token = qs.get('token');
+const head = { confirmed: ["You're in.", 'chip green', 'Confirmed'], pending: ['Almost there.', 'chip', 'Waiting for payment'], cancelled: ['Booking cancelled.', 'chip warn', 'Cancelled'], expired: ['The hold ran out.', 'chip warn', 'Expired'], refunded: ['Refunded.', 'chip', 'Refunded'] };
+api(`/bookings/${encodeURIComponent(id)}?token=${encodeURIComponent(token)}`).then((b) => {
+  const [h, chip, label] = head[b.status] || [b.status, 'chip', b.status];
+  const c = b.class || {}, sessions = b.sessions || [];
+  const paid = b.status === 'confirmed' || b.status === 'refunded';
+  $('#main').innerHTML = `<div class="row between"><span class="label">Booking ${esc(b.id)}</span><span class="${chip}">${label}</span></div>
+    <h1 style="font-size:clamp(40px,5vw,80px)">${h}</h1>
+    <h3>${esc(c.title || '')} <span class="soft" style="font-weight:500">with ${esc(c.instructor?.display_name || '')}</span></h3>
+    <dl class="kv" style="font-size:17px">${sessions.map((s) => `<dt>When</dt><dd>${esc(s.local)}</dd><dt>Where</dt><dd>${esc(s.room?.name || 'Room to come')}${s.room ? ', ' + esc(s.room.floor_label.toLowerCase()) : ''} · 29 Nassau Ave, Brooklyn</dd>`).join('')}
+      <dt>Seats</dt><dd>${b.quantity} for ${esc(b.name)}</dd><dt>${paid ? 'Paid' : 'Price'}</dt><dd>${b.amount_cents ? esc(b.amount_label || money(b.amount_cents)) : 'Free'}</dd></dl>
+    <div class="row">${b.status === 'pending' && b.checkout_url ? `<a class="btn green" href="${esc(b.checkout_url)}">Finish paying</a>` : ''}${c.slug ? `<a class="btn ghost" href="/classes/${esc(c.slug)}/">Back to the class</a>` : ''}<a class="btn ghost" href="/classes/">More classes</a></div>
+    <p class="note">Keep this page's link: it is your receipt.${b.status === 'pending' ? ' Your seat is held until the payment goes through or the hold runs out.' : ''}</p>`;
+}).catch((e) => { $('#main').innerHTML = `<h2>We couldn't find that booking.</h2><p class="soft">${esc(e.message)}</p>`; });
+</script>
+</body>
+</html>

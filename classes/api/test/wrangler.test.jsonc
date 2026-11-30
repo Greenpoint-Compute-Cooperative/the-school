@@ -1,0 +1,7 @@
+// Used only by the tests (getPlatformProxy, persist: false): an ephemeral local D1, no assets.
+{
+  "name": "school-classes-test",
+  "main": "../src/index.ts",
+  "compatibility_date": "2025-11-01",
+  "d1_databases": [{ "binding": "DB", "database_name": "school-classes-test", "database_id": "00000000-0000-4000-8000-000000000001" }]
+}

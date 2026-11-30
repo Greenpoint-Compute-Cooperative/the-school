@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendar · The School</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <section class="card stack" style="gap:16px">
+    <div class="row between"><h1 style="font-size:clamp(40px,5vw,80px)">Calendar.</h1><a class="btn ghost small" href="/api/calendar.ics">Subscribe (.ics)</a></div>
+    <div class="row" id="programs"></div>
+  </section>
+  <section id="days" class="grid"></section>
+</div>
+<script type="module">
+import { $, api, esc, frame, slotRow, dayKey, dayParts } from '/app.js';
+frame();
+let program = '';
+async function load() {
+  const { sessions } = await api('/sessions' + (program ? '?program=' + program : ''));
+  const by = {};
+  for (const s of sessions) (by[dayKey(s.starts_local)] ||= []).push(s);
+  $('#days').innerHTML = Object.keys(by).sort().map((k) => { const d = dayParts(k);
+    return `<div class="card grid daycard"><div><span class="label">${d.weekday} · ${d.month}</span><div style="font:800 64px var(--sans);letter-spacing:-.05em;line-height:1">${d.day}</div></div><div>${by[k].map(slotRow).join('')}</div></div>`; }).join('')
+    || '<div class="card"><p class="empty">Nothing scheduled yet.</p></div>';
+}
+api('/programs').then(({ programs }) => {
+  const draw = () => { $('#programs').innerHTML = [{ slug: '', name: 'All programs' }, ...programs].map((p) => `<button class="chip" data-p="${esc(p.slug)}" aria-pressed="${program === p.slug}">${esc(p.name)}</button>`).join(''); };
+  draw(); $('#programs').addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if (b) { program = b.dataset.p; draw(); load(); } });
+});
+load();
+</script>
+</body>
+</html>

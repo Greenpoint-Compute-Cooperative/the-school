@@ -1,0 +1,27 @@
+// Local development only: `npm run dev` (wrangler dev on http://localhost:8791, local D1). Never deployed from here.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "school-classes",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-11-01",
+  // The front end (../web) is served as static assets; /api/*, /mcp and /llms.txt reach the Worker first.
+  "assets": {
+    "directory": "../web",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/mcp", "/llms.txt", "/classes/*", "/teachers/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "school-classes",
+      // placeholder: local D1 needs no real id; set the real one only if this is ever deployed
+      "database_id": "00000000-0000-4000-8000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "vars": {
+    "PAYMENTS_MODE": "mock"
+  },
+  "observability": { "enabled": true }
+}

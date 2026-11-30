@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach · The School</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <section class="grid split">
+    <div class="grid" style="grid-template-rows:auto auto 1fr">
+      <div class="card stack" style="gap:18px">
+        <span class="label">Teach at The School</span>
+        <h1 style="font-size:clamp(40px,5.4vw,88px)">Teach a class <em style="font-style:normal;background:var(--green);border-radius:.14em;padding:0 .12em">here.</em></h1>
+        <p class="big">Apply once. When a program approves you, you get a teacher page and can list classes: one evening, a short series or a weekly night.</p>
+      </div>
+      <div class="card stack">
+        <span class="label">How it works</span>
+        <dl class="kv" style="font-size:17px;gap:14px 18px">
+          <dt>1</dt><dd><b>Apply.</b> Tell us what you'd teach and for whom. A person from the program reads every application.</dd>
+          <dt>2</dt><dd><b>List your class.</b> You set the price, the size and the dates, and ask for a room. The program confirms the room.</dd>
+          <dt>3</dt><dd><b>People book.</b> We take payment and keep your list of who is coming.</dd>
+          <dt>4</dt><dd><b>You get paid.</b> You keep <b id="keep">70%</b> of each booking. The rest keeps the building running.</dd>
+        </dl>
+      </div>
+      <div class="photo fill" style="background-image:url(/img/studio.jpg)"><span class="cap">A studio in use</span></div>
+    </div>
+    <form class="card stack" id="apply" style="gap:16px">
+      <span class="label">Application</span>
+      <label class="field"><span>Your name</span><input name="name" required autocomplete="name"></label>
+      <label class="field"><span>Email</span><input name="email" type="email" required autocomplete="email"></label>
+      <label class="field"><span>Program</span><select name="program" id="program"></select></label>
+      <label class="field"><span>What would you teach?</span><textarea name="what_teach" required placeholder="The class in a few sentences"></textarea></label>
+      <label class="field"><span>Format</span><select name="format"><option>One-off workshop</option><option>Lecture</option><option>4-week course</option><option>8-week course</option><option>Weekly night</option><option>Reading group</option><option>Not sure yet</option></select></label>
+      <label class="field"><span>Who it's for, and what they leave with</span><textarea name="audience"></textarea></label>
+      <label class="field"><span>About you</span><textarea name="bio" placeholder="This becomes the start of your teacher page"></textarea></label>
+      <label class="field"><span>Links to your work</span><input name="links" placeholder="https://…, https://…"></label>
+      <label class="field"><span>When could you start?</span><input name="when_pref" placeholder="January, weekday evenings"></label>
+      <button class="btn green" type="submit">Send application</button>
+    </form>
+  </section>
+</div>
+<script type="module">
+import { $, api, esc, frame, onSubmit, qs } from '/app.js';
+frame();
+api('/programs').then(({ programs }) => {
+  $('#program').innerHTML = programs.map((p) => `<option value="${esc(p.slug)}" ${qs.get('program') === p.slug ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  const fee = programs[0]?.fee_bps; if (fee != null) $('#keep').textContent = (100 - fee / 100) + '%';
+});
+onSubmit($('#apply'), async (v) => {
+  if (v.links) v.links = v.links.split(/[,\s]+/).filter(Boolean);
+  const r = await api('/applications', { method: 'POST', body: v });
+  $('#apply').innerHTML = `<span class="label">Application sent</span><h2>Thank you.</h2><p class="big soft">Someone from ${esc(r.program?.name || 'the program')} will read it and write back to you by email.</p><div class="row"><a class="btn ghost" href="/classes/">See the classes</a></div>`;
+});
+</script>
+</body>
+</html>
