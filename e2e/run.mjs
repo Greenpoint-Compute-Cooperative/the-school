@@ -13,6 +13,7 @@ const SHEET = (process.env.SHEET || "https://sheet.theschool.nyc").replace(/\/+$
 const FORMS = (process.env.FORMS || "https://form.theschool.nyc").replace(/\/+$/, "");
 const LOCAL = !SITE.startsWith("https://theschool.nyc");
 const EVENT_FORM = "https://form.theschool.nyc/f/events";
+const INTEREST_FORM = "https://form.theschool.nyc/f/rooms";
 const FLOORPLAN = (process.env.FLOORPLAN || "https://floorplan.theschool.nyc").replace(/\/+$/, "");
 const OLD_COPY = /old school|greenpoint(?!-compute)/i;
 
@@ -158,14 +159,29 @@ await test("join: copy, validation, Stripe hand-off (intercepted)", async ({ pag
   check(stripe.includes("prefilled_email=ada.lovelace%40example.org"), `stripe url ${stripe}`);
 });
 
-await test("floorplan + rate sheet + rate card", async ({ page, ctx }) => {
+await test("floorplan", async ({ page, ctx }) => {
   await pageBasics(page, ctx, `${SITE}/floorplan`, "The School — Interactive Floorplan", { og: false });
   check((await page.locator("body").innerText()).includes("Williamsburg"), "floorplan: Williamsburg");
   await linksResolve(page, ctx);
-  await pageBasics(page, ctx, `${SITE}/rate-sheet`, "The School — Room Schedule A-002", { og: false });
-  await linksResolve(page, ctx);
-  const pdf = await status(ctx, `${SITE}/rate-card.pdf`);
-  check(pdf.code === 200 && pdf.type.includes("pdf"), `rate-card.pdf ${pdf.code}`);
+});
+
+// The rate sheet came down 2026-12-10: its old addresses send people to the interest form, and the
+// home and patron pages offer "Register interest" in its place.
+await test("rate sheet is gone: old addresses open the interest form", async ({ page, ctx }) => {
+  for (const path of ["/rate-sheet", "/rate-sheet.html", "/rate-card.pdf"]) {
+    const r = await ctx.request.fetch(`${SITE}${path}`, { maxRedirects: 0, failOnStatusCode: false });
+    check(r.status() === 302, `${path} -> ${r.status()}`);
+    check(r.headers()["location"] === INTEREST_FORM, `${path} location ${r.headers()["location"]}`);
+  }
+  for (const path of ["/", "/patron/"]) {
+    await page.goto(`${SITE}${path}`, { waitUntil: "domcontentloaded", timeout: 60000 });
+    const cta = page.locator(".c-aside a.aside-cta");
+    check((await cta.getAttribute("href")) === INTEREST_FORM, `${path} aside href ${await cta.getAttribute("href")}`);
+    check(/register interest/i.test(await cta.innerText()), `${path} aside label ${await cta.innerText()}`);
+    check(!/rate sheet|rate-sheet|rate-card/i.test(await page.content()), `${path} still mentions the rate sheet`);
+  }
+  const form = await status(ctx, INTEREST_FORM);
+  check(form.code === 200, `${INTEREST_FORM} -> ${form.code}`);
 });
 
 // ── the auditorium film ──────────────────────────────────────────────────────
